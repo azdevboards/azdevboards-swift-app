@@ -71,6 +71,12 @@ class AuthenticationManager: ObservableObject {
         print("🔍 Project: \(project)")
         print("🔍 Token length: \(token.count)")
         
+        guard !org.isEmpty, !project.isEmpty else {
+            self.errorMessage = "No organization or project set. Run: az devops configure --defaults organization=<organization-url> project=<project>"
+            self.isAuthenticated = false
+            return
+        }
+        
         let url = URL(string: "https://dev.azure.com/\(org)/_apis/projects")!
         var request = URLRequest(url: url)
         request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
@@ -104,12 +110,14 @@ class AuthenticationManager: ObservableObject {
     
     private func getAzureDevOpsConfig() async -> (String, String) {
         // Get organization and project from Azure CLI - simplify the parsing
-        let orgOutput = await executeCommand("az devops configure --list") ?? ""
+        let orgOutput = await executeCommand("PATH=\"$PATH:/opt/homebrew/bin:/usr/local/bin\" az devops configure --list") ?? ""
         print("🔍 Raw config output: \(orgOutput)")
         
         // Parse organization from the output
-        var org = "emilycarru-its-infra"  // Default from previous output
-        var project = "Devices"  // Default from previous output
+        // Saved preferences are the fallback when the CLI has no defaults set
+        let preferences = ConfigurationManager().preferences
+        var org = preferences.lastOrganization ?? ""
+        var project = preferences.lastProject ?? ""
         
         // Try to extract from the output
         let lines = orgOutput.components(separatedBy: .newlines)
@@ -118,7 +126,7 @@ class AuthenticationManager: ObservableObject {
                 let parts = line.components(separatedBy: "=")
                 if parts.count > 1 {
                     let orgUrl = parts[1].trimmingCharacters(in: .whitespacesAndNewlines)
-                    // Extract org name from URL like https://dev.azure.com/emilycarru-its-infra
+                    // The organization name is the last path component of its URL
                     if let url = URL(string: orgUrl) {
                         org = url.lastPathComponent
                     }

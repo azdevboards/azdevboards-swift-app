@@ -2,10 +2,12 @@
 
 ## 🎯 **Enterprise SSO Only - No Personal Access Tokens**
 
-### **Pre-configured for Your Organization**
-- **Organization**: `emilycarru-its-infra`  
-- **Project**: `Devices`
-- **URL**: https://dev.azure.com/emilycarru-its-infra/Devices/
+### **Configure Your Organization**
+Set your organization and project before the first run:
+
+```bash
+az devops configure --defaults organization=<organization-url> project=<project>
+```
 
 ### 🔐 **Microsoft Entra Platform SSO Authentication**
 
@@ -22,7 +24,7 @@ This app uses **Microsoft Entra Platform SSO** exclusively for secure, invisible
 
 1. **Open the app in Xcode:**
    ```bash
-   cd /Users/rod/Developer/azdevopsapps/swift
+   cd azdevboards-swift-app
    open Package.swift
    ```
 
@@ -31,7 +33,7 @@ This app uses **Microsoft Entra Platform SSO** exclusively for secure, invisible
 3. **On first launch:**
    - Click **"Sign in with Microsoft"**
    - You'll be redirected to Microsoft sign-in
-   - Use your **work account** (the one with access to `emilycarru-its-infra`)
+   - Use your **work account** (the one with access to `your-organization`)
    - Grant permissions to Azure DevOps
    - **That's it!** Future launches will be automatic
 
@@ -59,7 +61,7 @@ This app uses **Microsoft Entra Platform SSO** exclusively for secure, invisible
 ### 🧪 **Testing Features**
 
 #### **Work Item Management**
-- ✅ View all work items in the Devices project
+- ✅ View all work items in your project
 - ✅ Filter by assignee, state, or type
 - ✅ Create new work items
 - ✅ Update existing work items
@@ -90,22 +92,22 @@ This app uses **Microsoft Entra Platform SSO** exclusively for secure, invisible
 
 #### **Sample WIQL Queries**
 ```sql
--- All work items in Devices project
+-- All work items in your project
 SELECT [System.Id], [System.Title], [System.State] 
 FROM workitems 
-WHERE [System.TeamProject] = 'Devices'
+WHERE [System.TeamProject] = 'YourProject'
 ORDER BY [System.ChangedDate] DESC
 
 -- Work items assigned to you
 SELECT [System.Id], [System.Title], [System.AssignedTo]
 FROM workitems 
-WHERE [System.TeamProject] = 'Devices' 
+WHERE [System.TeamProject] = 'YourProject' 
 AND [System.AssignedTo] = @Me
 
 -- Active bugs
 SELECT [System.Id], [System.Title] 
 FROM workitems 
-WHERE [System.TeamProject] = 'Devices'
+WHERE [System.TeamProject] = 'YourProject'
 AND [System.WorkItemType] = 'Bug'
 AND [System.State] = 'Active'
 ```
@@ -114,13 +116,13 @@ AND [System.State] = 'Active'
 
 #### **Command Line (Basic)**
 ```bash
-cd /Users/rod/Developer/azdevopsapps/swift
+cd azdevboards-swift-app
 swift run
 ```
 
 #### **Full SwiftUI Interface (Recommended)**
 ```bash
-cd /Users/rod/Developer/azdevopsapps/swift
+cd azdevboards-swift-app
 open Package.swift
 ```
 - Opens in Xcode
@@ -134,10 +136,10 @@ open Package.swift
 
 1. **"Sign-in required" on first launch**
    - ✅ This is expected - click "Sign in with Microsoft"
-   - Use your work account with access to the Devices project
+   - Use your work account with access to your project
 
 2. **"Access Denied" Error**
-   - Verify you have access to: https://dev.azure.com/emilycarru-its-infra/Devices/
+   - Verify you have access to: your project in the Azure DevOps web portal
    - Check with your IT admin about Azure DevOps permissions
    - Ensure your account is in the correct organization
 
