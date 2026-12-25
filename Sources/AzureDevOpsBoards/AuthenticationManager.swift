@@ -13,6 +13,8 @@ class AuthenticationManager: ObservableObject {
     @Published var currentProject: String?
     
     func authenticate() async {
+        errorMessage = nil
+        
         // First try Platform SSO tokens
         if let ssoToken = await tryPlatformSSO() {
             await validateToken(ssoToken, source: "Platform SSO")
@@ -71,6 +73,12 @@ class AuthenticationManager: ObservableObject {
         print("🔍 Project: \(project)")
         print("🔍 Token length: \(token.count)")
         
+        guard !org.isEmpty, !project.isEmpty else {
+            self.errorMessage = "No organization or project set. Enter them in Settings (Command-Comma), or run: az devops configure --defaults organization=<organization-url> project=<project>"
+            self.isAuthenticated = false
+            return
+        }
+        
         let url = URL(string: "https://dev.azure.com/\(org)/_apis/projects")!
         var request = URLRequest(url: url)
         request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
@@ -104,12 +112,12 @@ class AuthenticationManager: ObservableObject {
     
     private func getAzureDevOpsConfig() async -> (String, String) {
         // Get organization and project from Azure CLI - simplify the parsing
-        let orgOutput = await executeCommand("az devops configure --list") ?? ""
+        let orgOutput = await executeCommand("PATH=\"$PATH:/opt/homebrew/bin:/usr/local/bin\" az devops configure --list") ?? ""
         print("🔍 Raw config output: \(orgOutput)")
         
         // Parse organization from the output
-        var org = "emilycarru-its-infra"  // Default from previous output
-        var project = "Devices"  // Default from previous output
+        var org = ""
+        var project = ""
         
         // Try to extract from the output
         let lines = orgOutput.components(separatedBy: .newlines)
@@ -118,7 +126,7 @@ class AuthenticationManager: ObservableObject {
                 let parts = line.components(separatedBy: "=")
                 if parts.count > 1 {
                     let orgUrl = parts[1].trimmingCharacters(in: .whitespacesAndNewlines)
-                    // Extract org name from URL like https://dev.azure.com/emilycarru-its-infra
+                    // The organization name is the last path component of its URL
                     if let url = URL(string: orgUrl) {
                         org = url.lastPathComponent
                     }
@@ -131,6 +139,11 @@ class AuthenticationManager: ObservableObject {
                 }
             }
         }
+        
+        // Values entered in Settings take precedence over the CLI defaults
+        let preferences = ConfigurationManager().preferences
+        if let saved = preferences.lastOrganization, !saved.isEmpty { org = saved }
+        if let saved = preferences.lastProject, !saved.isEmpty { project = saved }
         
         return (org, project)
     }

@@ -92,5 +92,9 @@ struct AzureDevOpsBoardsApp: App {
             // Add standard commands to help with focus
             CommandGroup(replacing: .newItem) {}
         }
+        
+        Settings {
+            SettingsView()
+        }
     }
 }

@@ -90,6 +90,16 @@ struct ContentView: View {
                 }
             }
         }
+        .onReceive(NotificationCenter.default.publisher(for: .connectionSettingsChanged)) { _ in
+            Task {
+                authManager.signOut()
+                workItemManager.workItems = []
+                await authManager.authenticate()
+                if authManager.isAuthenticated {
+                    await workItemManager.fetchWorkItems(authManager: authManager)
+                }
+            }
+        }
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
             // Ensure focus state is maintained when app becomes active
         }
@@ -222,6 +232,17 @@ struct SidebarView: View {
                             .foregroundColor(.red)
                     }
                     Spacer()
+                }
+                
+                if !authManager.isAuthenticated, let message = authManager.errorMessage {
+                    Text(message)
+                        .font(.callout)
+                        .foregroundStyle(.primary)
+                        .textSelection(.enabled)
+                        .fixedSize(horizontal: false, vertical: true)
+                    SettingsLink {
+                        Text("Open Settings…")
+                    }
                 }
             }
             .padding()
