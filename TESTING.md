@@ -9,6 +9,8 @@ Set your organization and project before the first run:
 az devops configure --defaults organization=<organization-url> project=<project>
 ```
 
+Or enter them in the app's Settings window (Command-Comma), which takes precedence over these defaults.
+
 ### 🔐 **Microsoft Entra Platform SSO Authentication**
 
 #### **✅ Seamless Enterprise Authentication**

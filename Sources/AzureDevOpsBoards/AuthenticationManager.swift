@@ -13,6 +13,8 @@ class AuthenticationManager: ObservableObject {
     @Published var currentProject: String?
     
     func authenticate() async {
+        errorMessage = nil
+        
         // First try Platform SSO tokens
         if let ssoToken = await tryPlatformSSO() {
             await validateToken(ssoToken, source: "Platform SSO")
@@ -72,7 +74,7 @@ class AuthenticationManager: ObservableObject {
         print("🔍 Token length: \(token.count)")
         
         guard !org.isEmpty, !project.isEmpty else {
-            self.errorMessage = "No organization or project set. Run: az devops configure --defaults organization=<organization-url> project=<project>"
+            self.errorMessage = "No organization or project set. Enter them in Settings (Command-Comma), or run: az devops configure --defaults organization=<organization-url> project=<project>"
             self.isAuthenticated = false
             return
         }
@@ -114,10 +116,8 @@ class AuthenticationManager: ObservableObject {
         print("🔍 Raw config output: \(orgOutput)")
         
         // Parse organization from the output
-        // Saved preferences are the fallback when the CLI has no defaults set
-        let preferences = ConfigurationManager().preferences
-        var org = preferences.lastOrganization ?? ""
-        var project = preferences.lastProject ?? ""
+        var org = ""
+        var project = ""
         
         // Try to extract from the output
         let lines = orgOutput.components(separatedBy: .newlines)
@@ -139,6 +139,11 @@ class AuthenticationManager: ObservableObject {
                 }
             }
         }
+        
+        // Values entered in Settings take precedence over the CLI defaults
+        let preferences = ConfigurationManager().preferences
+        if let saved = preferences.lastOrganization, !saved.isEmpty { org = saved }
+        if let saved = preferences.lastProject, !saved.isEmpty { project = saved }
         
         return (org, project)
     }
