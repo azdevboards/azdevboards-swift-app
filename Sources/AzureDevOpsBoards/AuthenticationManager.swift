@@ -6,6 +6,8 @@ import Security
 @MainActor
 class AuthenticationManager: ObservableObject {
     @Published var isAuthenticated = false
+    /// True until the first sign-in attempt finishes, and during later ones
+    @Published var isAuthenticating = true
     @Published var userEmail: String?
     @Published var authToken: String?
     @Published var errorMessage: String?
@@ -14,6 +16,8 @@ class AuthenticationManager: ObservableObject {
     
     func authenticate() async {
         errorMessage = nil
+        isAuthenticating = true
+        defer { isAuthenticating = false }
         
         // First try Platform SSO tokens
         if let ssoToken = await tryPlatformSSO() {
