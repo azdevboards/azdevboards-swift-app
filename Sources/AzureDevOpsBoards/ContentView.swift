@@ -392,11 +392,22 @@ struct TaskListView: View {
     let filteredWorkItems: [WorkItem]
     @Binding var expandedItems: Set<Int>
     let selectedBoard: String
-    let workItemManager: WorkItemManager
-    let authManager: AuthenticationManager
+    @ObservedObject var workItemManager: WorkItemManager
+    @ObservedObject var authManager: AuthenticationManager
     
     @State private var editingDescriptionId: Int?
     @State private var editingDescriptionText: String = ""
+    
+    private var placeholder: TaskListPlaceholder? {
+        TaskListPlaceholder.resolve(
+            isAuthenticating: authManager.isAuthenticating,
+            isAuthenticated: authManager.isAuthenticated,
+            signInError: authManager.errorMessage,
+            isLoading: workItemManager.isLoading,
+            loadError: workItemManager.errorMessage,
+            hasItems: !filteredWorkItems.isEmpty
+        )
+    }
     
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -417,21 +428,8 @@ struct TaskListView: View {
             Divider()
             
             // Task List
-            if filteredWorkItems.isEmpty {
-                VStack(spacing: 16) {
-                    Image(systemName: "checkmark.circle")
-                        .font(.system(size: 48))
-                        .foregroundColor(.green)
-                    
-                    Text("All caught up!")
-                        .font(.title2)
-                        .fontWeight(.semibold)
-                    
-                    Text("No tasks match your current filters")
-                        .font(.subheadline)
-                        .foregroundColor(.secondary)
-                }
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
+            if let placeholder {
+                TaskListPlaceholderView(state: placeholder)
             } else {
                 ScrollView {
                     LazyVStack(spacing: 1) {
